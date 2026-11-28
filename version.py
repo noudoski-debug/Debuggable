@@ -1,0 +1,9 @@
+short_name = "debuggable"
+name = "Debuggable"
+major = 4
+minor = 8
+patch = 0
+status = "dbg1"
+module_config = ""
+website = "https://godotengine.org"
+docs = "latest"

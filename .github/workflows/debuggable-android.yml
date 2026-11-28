@@ -1,0 +1,67 @@
+name: Debuggable Android APK
+
+# Запуск вручную: вкладка Actions -> "Debuggable Android APK" -> Run workflow
+# или из Termux:  gh workflow run debuggable-android.yml
+on:
+  workflow_dispatch:
+
+env:
+  ANDROID_NDK_VERSION: "29.0.14206865"
+  SCONS_FLAGS: >-
+    platform=android
+    target=editor
+    arch=arm64
+    production=yes
+    module_text_server_fb_enabled=yes
+
+jobs:
+  build-editor-apk:
+    name: Android editor (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Python and SCons
+        uses: ./.github/actions/godot-deps
+
+      - name: Install Android SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.1.0" "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Compile native editor library (SCons)
+        run: scons $SCONS_FLAGS
+
+      - name: Create signing key
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debuggable.keystore" \
+            -alias debuggable -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass debuggable -keypass debuggable \
+            -dname "CN=Debuggable, O=Debuggable, C=RU"
+          echo "GODOT_ANDROID_SIGN_KEYSTORE=$RUNNER_TEMP/debuggable.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_ALIAS=debuggable" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_SIGN_PASSWORD=debuggable" >> "$GITHUB_ENV"
+
+      - name: Build editor APK (Gradle)
+        run: |
+          cd platform/android/java
+          ./gradlew generateGodotEditor
+          cd ../../..
+          ls -l bin/android_editor_builds/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debuggable-editor-apk
+          path: bin/android_editor_builds/*.apk
+          if-no-files-found: error

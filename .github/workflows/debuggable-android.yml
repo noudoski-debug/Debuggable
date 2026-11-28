@@ -57,6 +57,7 @@ jobs:
       - name: Build editor APK (Gradle)
         run: |
           cd platform/android/java
+          chmod +x gradlew
           ./gradlew generateGodotEditor
           cd ../../..
           ls -l bin/android_editor_builds/

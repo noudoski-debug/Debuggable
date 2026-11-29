@@ -68,10 +68,12 @@ def main():
             if args.jobs < 1:
                 raise ValueError("--jobs must be positive")
             if not args.dry_run:
-                for tool in ("java", "scons"):
+                tools = {"editor": ("scons",), "debug": ("scons",), "release": ("scons",),
+                         "templates": ("java",), "all": ("java", "scons")}[args.stage]
+                for tool in tools:
                     if shutil.which(tool) is None:
                         raise ValueError(f"Required tool is missing: {tool}")
-                if not (os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")):
+                if args.stage != "editor" and not (os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")):
                     raise ValueError("Set ANDROID_HOME to an installed Android SDK")
             for stage, command in zip(("editor", "debug", "release", "templates"), bundle_commands(args.jobs, args.two_d_only)):
                 if args.stage in ("all", stage):

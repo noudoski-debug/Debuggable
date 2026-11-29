@@ -33,6 +33,15 @@ class BundleTests(unittest.TestCase):
             with patch.object(build.subprocess, 'run', side_effect=compile_project):
                 build.build_java(project, ':updater:assembleRelease', aar)
 
+    def test_template_assembly_requires_java_but_not_scons(self):
+        with patch.object(build.sys, 'argv', ['build', 'bundle', '--stage', 'templates']), \
+             patch.object(build.shutil, 'which', side_effect=lambda tool: '/bin/java' if tool == 'java' else None), \
+             patch.dict(build.os.environ, {'ANDROID_HOME': '/sdk'}), \
+             patch.object(build, 'run') as run:
+            self.assertEqual(build.main(), 0)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][-1], 'generateGodotTemplates')
+
     def test_missing_api_is_reported_before_gradle(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaisesRegex(ValueError, 'Run bundle first'):

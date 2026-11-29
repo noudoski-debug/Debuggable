@@ -5,6 +5,7 @@ on:
       - 'misc/scripts/*android_bundle.py'
       - 'modules/raycast/SCsub'
       - 'platform/android/display_server_android.cpp'
+      - 'platform/android/java/lib/build.gradle'
       - '.github/workflows/android-build-tools.yml'
   workflow_dispatch:
 jobs:
@@ -12,6 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android Java tasks without SCons
+        run: bash platform/android/java/gradlew -p platform/android/java :lib:tasks
       - name: Test build commands and Java plugin API handoff
         run: python3 misc/scripts/test_android_bundle.py
       - name: Check portable Embree instantiation with an AVX2 compiler default

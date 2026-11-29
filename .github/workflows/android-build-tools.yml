@@ -4,6 +4,7 @@ on:
     paths:
       - 'misc/scripts/*android_bundle.py'
       - 'modules/raycast/SCsub'
+      - 'platform/android/display_server_android.cpp'
       - '.github/workflows/android-build-tools.yml'
   workflow_dispatch:
 jobs:
@@ -21,3 +22,17 @@ jobs:
             -c thirdparty/embree/kernels/bvh/bvh.cpp -o /tmp/bvh.o
           nm -C /tmp/bvh.o > /tmp/bvh-symbols.txt
           grep -F 'embree::BVHN<4>::BVHN(' /tmp/bvh-symbols.txt
+
+  android-gles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Android compiler dependencies
+        run: |
+          pip install scons
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;29.0.14206865'
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - name: Compile Android display server without Vulkan
+        run: |
+          scons platform=android target=template_debug arch=arm64 swappy=no vulkan=no disable_3d=yes -j2 bin/obj/platform/android/display_server_android.os

@@ -13,13 +13,13 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def bundle_commands(jobs):
-    common = ["scons", f"-j{jobs}", "cache_path=.scons_cache"]
+def bundle_commands(jobs, two_d_only=False):
+    common = ["scons", f"-j{jobs}", "cache_path=.scons_cache", "cache_limit=2"]
     commands = [common + ["platform=linuxbsd", "target=editor", "arch=x86_64",
                           "x11=no", "wayland=no", "vulkan=no", "accesskit=no", "optimize=none"]]
     for target in ("template_debug", "template_release"):
         commands.append(common + ["platform=android", f"target={target}", "arch=arm64",
-                                  "swappy=no", "vulkan=no", "disable_3d=yes"])
+                                  "swappy=no", "vulkan=no"] + (["disable_3d=yes"] if two_d_only else []))
     commands.append(["bash", str(ROOT / "platform/android/java/gradlew"),
                      "-p", str(ROOT / "platform/android/java"), "generateGodotTemplates"])
     return commands
@@ -55,6 +55,8 @@ def main():
     bundle = sub.add_parser("bundle", help="Linux export editor + arm64 Android templates + Java AAR")
     bundle.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 4))
     bundle.add_argument("--dry-run", action="store_true")
+    bundle.add_argument("--stage", choices=["all", "editor", "debug", "release", "templates"], default="all")
+    bundle.add_argument("--2d-only", dest="two_d_only", action="store_true", help="Omit 3D in Android templates")
     java = sub.add_parser("java", help="Compile a project's Java/Kotlin Android plugin using the matching engine API")
     java.add_argument("--project", required=True, type=Path)
     java.add_argument("--task", default="assembleRelease")
@@ -71,8 +73,9 @@ def main():
                         raise ValueError(f"Required tool is missing: {tool}")
                 if not (os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")):
                     raise ValueError("Set ANDROID_HOME to an installed Android SDK")
-            for command in bundle_commands(args.jobs):
-                run(command, args.dry_run)
+            for stage, command in zip(("editor", "debug", "release", "templates"), bundle_commands(args.jobs, args.two_d_only)):
+                if args.stage in ("all", stage):
+                    run(command, args.dry_run)
         else:
             build_java(args.project.resolve(), args.task, args.api_aar.resolve(), args.dry_run)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:

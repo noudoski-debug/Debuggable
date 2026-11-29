@@ -57,3 +57,7 @@ python3 misc/scripts/build_android_bundle.py java \
 `GODOT_PLUGIN_CLASSPATH`. В модуле плагина используется
 `compileOnly files(System.getenv('GODOT_PLUGIN_CLASSPATH'))`. Java компилируется
 через Gradle; игровая логика остаётся на GDScript. `--dry-run` показывает команды.
+
+`bundle --stage editor|debug|release|templates` позволяет разделить сборку по заданиям CI.
+`--2d-only` убирает 3D только из Android-шаблонов, например для оболочки F-Box.
+Без этого флага шаблоны сохраняют поддержку 3D.

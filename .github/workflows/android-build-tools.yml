@@ -1,0 +1,23 @@
+name: Android Java build tools
+on:
+  push:
+    paths:
+      - 'misc/scripts/*android_bundle.py'
+      - 'modules/raycast/SCsub'
+      - '.github/workflows/android-build-tools.yml'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test build commands and Java plugin API handoff
+        run: python3 misc/scripts/test_android_bundle.py
+      - name: Check portable Embree instantiation with an AVX2 compiler default
+        run: |
+          c++ -std=c++17 -O1 -mavx2 -mno-avx -mno-avx2 -mno-avx512f -msse4.2 \
+            -DEMBREE_TARGET_SSE2 -DEMBREE_LOWEST_ISA -DTASKING_INTERNAL -DNDEBUG \
+            -Ithirdparty/embree -Ithirdparty/embree/include \
+            -c thirdparty/embree/kernels/bvh/bvh.cpp -o /tmp/bvh.o
+          nm -C /tmp/bvh.o > /tmp/bvh-symbols.txt
+          grep -F 'embree::BVHN<4>::BVHN(' /tmp/bvh-symbols.txt

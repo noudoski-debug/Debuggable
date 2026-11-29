@@ -30,3 +30,30 @@ cd platform/android/java && ./gradlew generateGodotEditor
 - `a ?? b`: левая часть вычисляется дважды.
 - `a?.b.c`: защита от null только для первого звена цепочки.
 - Не сделано: try/catch, интерполяция строк, анимированный сплэш.
+
+## Сборка Android-проектов с Java-плагинами
+
+В Linux/CI можно собрать согласованный комплект редактора экспорта, arm64
+Android-шаблонов и Java API движка:
+
+```bash
+python3 misc/scripts/build_android_bundle.py bundle --jobs 4
+```
+
+Нужны SCons, JDK 17, Android SDK (API 36, Build Tools 36.1.0), NDK 29.0.14206865,
+`ANDROID_HOME` и `ANDROID_NDK_ROOT`. Команда останавливается при первой ошибке.
+Результат — редактор Linux в `bin/`, `android_source.zip`, APK шаблонов и
+`godot-lib.template_debug.aar`. Это сценарий Linux/CI: он не устанавливает JDK
+и SDK в Android-редактор на телефоне.
+
+Сборка Java/Kotlin-плагина проекта, например обновлений F-Box:
+
+```bash
+python3 misc/scripts/build_android_bundle.py java \
+  --project /path/to/F-Box/native --task :updater:assembleRelease
+```
+
+Сценарий извлекает `classes.jar` из AAR текущего движка и передаёт Gradle
+`GODOT_PLUGIN_CLASSPATH`. В модуле плагина используется
+`compileOnly files(System.getenv('GODOT_PLUGIN_CLASSPATH'))`. Java компилируется
+через Gradle; игровая логика остаётся на GDScript. `--dry-run` показывает команды.

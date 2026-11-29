@@ -76,6 +76,12 @@ if env["builtin_embree"]:
         env_raycast.Append(CCFLAGS=["/wd4324"])
 
     env_thirdparty = env_raycast.Clone()
+    # The bundled source list builds one baseline ISA, not separate AVX variants.
+    # Compilers defaulting to x86-64-v3 otherwise omit BVHN<4> instantiation
+    # and select AVX intersectors that are not part of this build.
+    if env["arch"] == "x86_64" and not env.msvc:
+        env_thirdparty.Append(CCFLAGS=["-mno-avx", "-mno-avx2", "-mno-avx512f"])
+
     env_thirdparty.force_optimization_on_debug()
     env_thirdparty.disable_warnings()
     env_thirdparty.add_source_files(thirdparty_obj, thirdparty_sources)

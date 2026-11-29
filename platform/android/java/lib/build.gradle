@@ -131,34 +131,34 @@ android {
                 // Packaging prebuilt libraries must not require SCons on PATH.
                 // Resolve it only when this native compilation task actually runs.
                 doFirst {
-                // Find scons' executable path
-                File sconsExecutableFile = null
-                def sconsName = "scons"
-                def sconsExts = (org.gradle.internal.os.OperatingSystem.current().isWindows()
-                    ? [".bat", ".cmd", ".ps1", ".exe"]
-                    : [""])
-                logger.debug("Looking for $sconsName executable path")
-                for (ext in sconsExts) {
-                    String sconsNameExt = sconsName + ext
-                    logger.debug("Checking $sconsNameExt")
-                    sconsExecutableFile = org.gradle.internal.os.OperatingSystem.current().findInPath(sconsNameExt)
-                    if (sconsExecutableFile != null) {
-                        // We're done!
-                        break
+                    // Find scons' executable path
+                    File sconsExecutableFile = null
+                    def sconsName = "scons"
+                    def sconsExts = (org.gradle.internal.os.OperatingSystem.current().isWindows()
+                        ? [".bat", ".cmd", ".ps1", ".exe"]
+                        : [""])
+                    logger.debug("Looking for $sconsName executable path")
+                    for (ext in sconsExts) {
+                        String sconsNameExt = sconsName + ext
+                        logger.debug("Checking $sconsNameExt")
+                        sconsExecutableFile = org.gradle.internal.os.OperatingSystem.current().findInPath(sconsNameExt)
+                        if (sconsExecutableFile != null) {
+                            // We're done!
+                            break
+                        }
+                        // Check all the options in path
+                        List<File> allOptions = org.gradle.internal.os.OperatingSystem.current().findAllInPath(sconsNameExt)
+                        if (!allOptions.isEmpty()) {
+                            // Pick the first option and we're done!
+                            sconsExecutableFile = allOptions.get(0)
+                            break
+                        }
                     }
-                    // Check all the options in path
-                    List<File> allOptions = org.gradle.internal.os.OperatingSystem.current().findAllInPath(sconsNameExt)
-                    if (!allOptions.isEmpty()) {
-                        // Pick the first option and we're done!
-                        sconsExecutableFile = allOptions.get(0)
-                        break
+                    if (sconsExecutableFile == null) {
+                        throw new GradleException("Unable to find executable path for the '$sconsName' command.")
+                    } else {
+                        logger.debug("Found executable path for $sconsName: ${sconsExecutableFile.absolutePath}")
                     }
-                }
-                if (sconsExecutableFile == null) {
-                    throw new GradleException("Unable to find executable path for the '$sconsName' command.")
-                } else {
-                    logger.debug("Found executable path for $sconsName: ${sconsExecutableFile.absolutePath}")
-                }
                     executable sconsExecutableFile.absolutePath
                 }
                 args "--directory=${pathToRootDir}", "platform=android", "store_release=${storeRelease}", "production=${productionBuild}", "dev_mode=${debugBuild}", "dev_build=${debugBuild}", "debug_symbols=${debugSymbols}", "tests=${runTests}", "target=${sconsTarget}", "arch=${selectedAbi}", "-j" + Runtime.runtime.availableProcessors()

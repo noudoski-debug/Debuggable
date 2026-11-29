@@ -28,6 +28,7 @@ class BundleTests(unittest.TestCase):
                 archive.writestr('classes.jar', b'test-api')
             def compile_project(command, **kwargs):
                 self.assertEqual(command[-1], ':updater:assembleRelease')
+                self.assertEqual(kwargs['cwd'], project)
                 api = Path(kwargs['env']['GODOT_PLUGIN_CLASSPATH'])
                 self.assertEqual(api.read_bytes(), b'test-api')
             with patch.object(build.subprocess, 'run', side_effect=compile_project):
@@ -41,6 +42,7 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(build.main(), 0)
             self.assertEqual(run.call_count, 1)
             self.assertEqual(run.call_args.args[0][-1], 'generateGodotTemplates')
+            self.assertEqual(run.call_args.kwargs['cwd'], build.ROOT / 'platform/android/java')
 
     def test_missing_api_is_reported_before_gradle(self):
         with tempfile.TemporaryDirectory() as folder:

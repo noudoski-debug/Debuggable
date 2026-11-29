@@ -18,7 +18,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Configure Android Java tasks without SCons
-        run: bash platform/android/java/gradlew -p platform/android/java :lib:tasks
+        working-directory: platform/android/java
+        run: bash gradlew :lib:tasks
       - name: Test build commands and Java plugin API handoff
         run: python3 misc/scripts/test_android_bundle.py
       - name: Check portable Embree instantiation with an AVX2 compiler default

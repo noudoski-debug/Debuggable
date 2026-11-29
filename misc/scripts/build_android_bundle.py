@@ -25,10 +25,10 @@ def bundle_commands(jobs, two_d_only=False):
     return commands
 
 
-def run(command, dry_run=False, env=None):
+def run(command, dry_run=False, env=None, cwd=None):
     print("+ " + shlex.join(command), flush=True)
     if not dry_run:
-        subprocess.run(command, cwd=ROOT, env=env, check=True)
+        subprocess.run(command, cwd=cwd or ROOT, env=env, check=True)
 
 
 def build_java(project, task, aar, dry_run=False):
@@ -36,7 +36,7 @@ def build_java(project, task, aar, dry_run=False):
         raise ValueError(f"Java/Gradle project does not exist: {project}")
     command = ["bash", str(ROOT / "platform/android/java/gradlew"), "-p", str(project), task]
     if dry_run:
-        run(command, True)
+        run(command, True, cwd=project)
         return
     if not aar.is_file():
         raise ValueError(f"Godot plugin API AAR does not exist: {aar}. Run bundle first or pass --api-aar.")
@@ -46,7 +46,7 @@ def build_java(project, task, aar, dry_run=False):
             jar.write_bytes(archive.read("classes.jar"))
         env = os.environ.copy()
         env["GODOT_PLUGIN_CLASSPATH"] = str(jar)
-        run(command, env=env)
+        run(command, env=env, cwd=project)
 
 
 def main():
@@ -77,7 +77,8 @@ def main():
                     raise ValueError("Set ANDROID_HOME to an installed Android SDK")
             for stage, command in zip(("editor", "debug", "release", "templates"), bundle_commands(args.jobs, args.two_d_only)):
                 if args.stage in ("all", stage):
-                    run(command, args.dry_run)
+                    cwd = ROOT / "platform/android/java" if stage == "templates" else ROOT
+                    run(command, args.dry_run, cwd=cwd)
         else:
             build_java(args.project.resolve(), args.task, args.api_aar.resolve(), args.dry_run)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
